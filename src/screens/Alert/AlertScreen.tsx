@@ -19,10 +19,10 @@ import Header from '../../components/Header'; // adjust path to wherever Header.
 import { LayoutWrapper } from '../../components/AppLayout';
 
 type ExpiryStatus =
-  | 'EXPIRED'
-  | 'CRITICAL'
-  | 'WARNING'
   | 'UPCOMING'
+  | 'WARNING'
+  | 'CRITICAL'
+  | 'EXPIRED'
   | 'NO_EXPIRY';
 
 interface ExpiryAlertItem {
@@ -63,7 +63,9 @@ interface ExpiryAlertResponse {
   output: ExpiryAlertItem[];
 }
 
-type TabKey = 'ALL' | 'EXPIRED' | 'CRITICAL' | 'WARNING' | 'UPCOMING';
+// type TabKey = 'ALL' | 'EXPIRED' | 'CRITICAL' | 'WARNING' | 'UPCOMING';
+
+type TabKey = 'ALL' | 'UPCOMING' | 'WARNING' | 'CRITICAL' | 'EXPIRED';
 
 // ─────────────────────────────────────────────────────────────
 // Brand tokens — matches the rest of the app
@@ -84,17 +86,11 @@ const STATUS_META: Record<
   ExpiryStatus,
   { label: string; color: string; bg: string; icon: string }
 > = {
-  EXPIRED: {
-    label: 'Expired',
-    color: '#DC2626',
-    bg: '#FDEAEA',
-    icon: 'cancel',
-  },
-  CRITICAL: {
-    label: 'Critical',
-    color: '#F97316',
-    bg: '#FFEDE0',
-    icon: 'warning',
+  UPCOMING: {
+    label: 'Upcoming',
+    color: '#16A34A',
+    bg: '#E4F7EA',
+    icon: 'event-available',
   },
   WARNING: {
     label: 'Warning',
@@ -102,12 +98,19 @@ const STATUS_META: Record<
     bg: '#FEF3D8',
     icon: 'schedule',
   },
-  UPCOMING: {
-    label: 'Upcoming',
-    color: '#16A34A',
-    bg: '#E4F7EA',
-    icon: 'event-available',
+  CRITICAL: {
+    label: 'Critical',
+    color: '#F97316',
+    bg: '#FFEDE0',
+    icon: 'warning',
   },
+  EXPIRED: {
+    label: 'Expired',
+    color: '#DC2626',
+    bg: '#FDEAEA',
+    icon: 'cancel',
+  },
+
   NO_EXPIRY: {
     label: 'No Expiry',
     color: '#6B7280',
@@ -116,7 +119,17 @@ const STATUS_META: Record<
   },
 };
 
-const TABS: TabKey[] = ['ALL', 'EXPIRED', 'CRITICAL', 'WARNING', 'UPCOMING'];
+const ALL_META = {
+  label: 'All',
+  color: '#44403C',
+  bg: '#F5F5F4',
+  icon: 'apps',
+};
+
+const getTabMeta = (tab: TabKey) =>
+  tab === 'ALL' ? ALL_META : STATUS_META[tab as ExpiryStatus];
+
+const TABS: TabKey[] = ['ALL', 'UPCOMING', 'WARNING', 'CRITICAL', 'EXPIRED'];
 
 // ─────────────────────────────────────────────────────────────
 // Screen
@@ -132,6 +145,22 @@ const AlertScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const TAB_HINTS: Partial<Record<TabKey, string>> = {
+    ALL: 'Showing all items',
+    UPCOMING: 'Expires in 61–90 days',
+    WARNING: 'Expires in 31–60 days',
+    CRITICAL: 'Expires in 1–30 days',
+    EXPIRED: 'Expired (0 days or past)',
+  };
+
+  const [hintTab, setHintTab] = useState<TabKey | null>(null);
+
+  const showHint = (tab: TabKey) => {
+    if (!TAB_HINTS[tab]) return;
+    setHintTab(tab);
+    setTimeout(() => setHintTab(null), 2500);
+  };
 
   const fetchAlerts = useCallback(
     async (isRefresh = false) => {
@@ -253,11 +282,18 @@ const AlertScreen: React.FC = () => {
   // ── Summary cards (unchanged design, just made smaller) ──
   const renderSummaryCards = () => {
     if (!summary) return null;
+    // const cards: { key: TabKey; count: number }[] = [
+    //   { key: 'EXPIRED', count: summary.EXPIRED },
+    //   { key: 'CRITICAL', count: summary.CRITICAL },
+    //   { key: 'WARNING', count: summary.WARNING },
+    //   { key: 'UPCOMING', count: summary.UPCOMING },
+    // ];
+
     const cards: { key: TabKey; count: number }[] = [
-      { key: 'EXPIRED', count: summary.EXPIRED },
-      { key: 'CRITICAL', count: summary.CRITICAL },
-      { key: 'WARNING', count: summary.WARNING },
       { key: 'UPCOMING', count: summary.UPCOMING },
+      { key: 'WARNING', count: summary.WARNING },
+      { key: 'CRITICAL', count: summary.CRITICAL },
+      { key: 'EXPIRED', count: summary.EXPIRED },
     ];
 
     return (
@@ -290,32 +326,72 @@ const AlertScreen: React.FC = () => {
   };
 
   // ── Tab strip (unchanged) ────────────────────────────────
-  const renderTabs = () => (
-    <View style={styles.tabStrip}>
-      {TABS.map(tab => {
-        const isActive = activeTab === tab;
-        const label =
-          tab === 'ALL' ? 'All' : STATUS_META[tab as ExpiryStatus].label;
-        const count =
-          tab === 'ALL'
-            ? summary?.total ?? 0
-            : (summary?.[tab as keyof ExpiryAlertSummary] as number) ?? 0;
-        return (
-          <TouchableOpacity
-            key={tab}
-            style={[styles.tabChip, isActive && styles.tabChipActive]}
-            onPress={() => setActiveTab(tab)}
-          >
-            <Text
-              style={[styles.tabChipText, isActive && styles.tabChipTextActive]}
-            >
-              {label} ({count})
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
+  const renderTabs = () => {
+    const activeMeta = getTabMeta(activeTab);
+
+    return (
+      <View style={styles.tabWrap}>
+        <View style={styles.tabStrip}>
+          {TABS.map(tab => {
+            const isActive = activeTab === tab;
+            const meta = getTabMeta(tab);
+            const count =
+              tab === 'ALL'
+                ? summary?.total ?? 0
+                : (summary?.[tab as keyof ExpiryAlertSummary] as number) ?? 0;
+
+            return (
+              <TouchableOpacity
+                key={tab}
+                style={[
+                  styles.tabChip,
+                  isActive && { borderColor: meta.color, borderWidth: 1.5 },
+                ]}
+                onPress={() => setActiveTab(tab)}
+                activeOpacity={0.8}
+              >
+                <View style={styles.tabChipTop}>
+                  <MaterialIcons
+                    name={meta.icon}
+                    size={14}
+                    color={isActive ? meta.color : COLORS.textMuted}
+                  />
+                  <Text
+                    style={[
+                      styles.tabChipCount,
+                      isActive && { color: meta.color },
+                    ]}
+                  >
+                    {count}
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.tabChipText,
+                    isActive && { color: meta.color },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {meta.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={styles.hintRow}>
+          <MaterialIcons
+            name="info-outline"
+            size={13}
+            color={activeMeta.color}
+          />
+          <Text style={[styles.hintText, { color: activeMeta.color }]}>
+            {TAB_HINTS[activeTab]}
+          </Text>
+        </View>
+      </View>
+    );
+  };
 
   // ── List item (unchanged) ──
   const renderItem = ({ item }: { item: ExpiryAlertItem }) => {
@@ -422,7 +498,7 @@ const AlertScreen: React.FC = () => {
   return (
     <LayoutWrapper showHeader={true} route={route} showTabBar={false}>
       <SafeAreaView style={styles.container}>
-        {renderSummaryCards()}
+        {/* {renderSummaryCards()} */}
         {renderTabs()}
 
         <FlatList
@@ -556,35 +632,6 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
 
-  // Tabs
-  tabStrip: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  tabChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  tabChipActive: {
-    backgroundColor: COLORS.brandOrange,
-    borderColor: COLORS.brandOrange,
-  },
-  tabChipText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: COLORS.textMuted,
-  },
-  tabChipTextActive: {
-    color: '#fff',
-  },
-
   // List
   listContainer: {
     paddingHorizontal: 12,
@@ -680,7 +727,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
-    paddingTop: 80,
+    paddingTop: 0,
   },
   emptyTitle: {
     fontSize: 16,
@@ -693,5 +740,69 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     textAlign: 'center',
     marginTop: 6,
+  },
+
+  // Tabs
+  hintBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginHorizontal: 12,
+    marginBottom: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    gap: 6,
+  },
+
+  tabWrap: {
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  tabStrip: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  tabChip: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  tabChipActive: {
+    backgroundColor: COLORS.brandOrange,
+    borderColor: COLORS.brandOrange,
+  },
+  tabChipCount: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  tabChipText: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  tabChipTextActive: {
+    color: '#fff',
+  },
+  hintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 6,
+  },
+  hintText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  tabChipTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
 });

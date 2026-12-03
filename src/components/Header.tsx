@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Dimensions,
   Image,
@@ -12,11 +12,17 @@ import {
 // Import Icons from react-native-vector-icons instead of Expo
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import ProfileMenu from '../screens/ProfileMenu';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import {
+  CommonActions,
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+} from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { getSecureOrAsyncItem } from '../utils/migrationHelper';
 
 import { useAuthorization } from '../contexts/AuthorizationContext';
+import { getSecureItem, setSecureItem } from '../utils/secureStorage';
 
 const { width } = Dimensions.get('window');
 
@@ -33,11 +39,53 @@ const Header: React.FC<HeaderProps> = ({
   cartItemCount,
   onAccountSwitch,
   onCartPress,
-  appVersion = 'v-live-test',
+  appVersion = 'v-livetest',
 }) => {
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { hasModuleAccess } = useAuthorization();
+
+  const isHomeRoute = route.name === 'HomeScreen' || route.name === 'Home';
+  const [openedFromDashboard, setOpenedFromDashboard] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isHomeRoute) {
+        setOpenedFromDashboard(false);
+        return;
+      }
+      let active = true;
+      getSecureItem('openedFromDashboard').then(v => {
+        if (active) setOpenedFromDashboard(v === '1');
+      });
+      return () => {
+        active = false;
+      };
+    }, [isHomeRoute]),
+  );
+
+  const showDashboardBack = isHomeRoute && openedFromDashboard;
+  const handleDashboardBack = async () => {
+    await setSecureItem('openedFromDashboard', '0');
+    let root: any = navigation;
+    while (root.getParent?.()) root = root.getParent();
+
+    if (root.canGoBack?.()) {
+      // pops Main -> lands on the existing SelectCustomerScreen
+      root.goBack();
+    } else {
+      // fallback (e.g. app restored straight into Home): rebuild the stack
+      root.dispatch(
+        CommonActions.reset({
+          index: 1,
+          routes: [
+            { name: 'InternalDashboardScreen' },
+            { name: 'SelectCustomerScreen' }, // <- must match your registered route name
+          ],
+        }),
+      );
+    }
+  };
 
   const handleBackPress = () => {
     if (navigation.canGoBack()) {
@@ -71,12 +119,12 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   // Determine if we should show back button
-  // Don't show back button on Home screens or Orders screens
   const showBackButton =
-    route.name !== 'HomeScreen' &&
-    route.name !== 'Home' &&
-    route.name !== 'Orders' &&
-    route.name !== 'OrdersHome';
+    showDashboardBack ||
+    (route.name !== 'HomeScreen' &&
+      route.name !== 'Home' &&
+      route.name !== 'Orders' &&
+      route.name !== 'OrdersHome');
 
   // Only show clickable logo on Orders screens
   const isOnOrdersScreen =
@@ -88,7 +136,9 @@ const Header: React.FC<HeaderProps> = ({
         {showBackButton ? (
           <>
             <TouchableOpacity
-              onPress={handleBackPress}
+              onPress={
+                showDashboardBack ? handleDashboardBack : handleBackPress
+              }
               style={styles.backButton}
             >
               <Icon name="keyboard-arrow-left" size={25} color="#007BFA" />

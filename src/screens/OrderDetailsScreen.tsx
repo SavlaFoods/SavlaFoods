@@ -41,10 +41,12 @@ interface OrderItem {
   vakalNo: string;
   requestedQty: number;
   AVAILABLE_QTY: number;
+  availableQty?: number;
   quantity: number;
   status: string;
   unitName?: string;
   netQuantity?: number;
+  dcQty?: number;
 }
 
 interface Order {
@@ -68,6 +70,9 @@ interface RouteParams {
   unitName: string;
   fromEditScreen?: boolean;
   timestamp?: number;
+  isApproved?: boolean;
+  // Only PartialPendingScreen passes true, to show Dispatched / Pending qty
+  showDispatchInfo?: boolean;
 }
 
 const OrderDetailsScreen = ({
@@ -76,7 +81,12 @@ const OrderDetailsScreen = ({
   route: RouteProp<{ params: RouteParams }, 'params'>;
 }) => {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  const { order: initialOrder, unitName, fromEditScreen } = route.params;
+  const {
+    order: initialOrder,
+    unitName,
+    fromEditScreen,
+    showDispatchInfo = false,
+  } = route.params;
   const { customerID } = useCustomer();
 
   const [order, setOrder] = useState<Order>(initialOrder);
@@ -97,7 +107,6 @@ const OrderDetailsScreen = ({
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [cancelRemark, setCancelRemark] = useState('');
   const [deletingItemId, setDeletingItemId] = useState<number | null>(null);
-
   const getCurrentDate = () => {
     const today = new Date();
     const y = today.getFullYear();
@@ -714,6 +723,32 @@ const OrderDetailsScreen = ({
                     </Text>
                   </View>
                 </View>
+
+                {showDispatchInfo && (
+                  <View style={styles.dispatchRow}>
+                    <MaterialIcons
+                      name="local-shipping"
+                      size={16}
+                      color="#059669"
+                    />
+                    <Text style={styles.dispatchLabel}>Dispatched:</Text>
+                    <Text style={[styles.dispatchValue, { color: '#059669' }]}>
+                      {item.dcQty ?? 0}
+                    </Text>
+
+                    <View style={{ flex: 1 }} />
+
+                    <MaterialIcons
+                      name="pending-actions"
+                      size={16}
+                      color="#F48221"
+                    />
+                    <Text style={styles.dispatchLabel}>Pending:</Text>
+                    <Text style={[styles.dispatchValue, { color: '#F48221' }]}>
+                      {item.availableQty ?? 0}
+                    </Text>
+                  </View>
+                )}
               </View>
             ))
           ) : (
@@ -1451,6 +1486,47 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '600',
     color: '#0284C7',
+  },
+  availableRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff7ed',
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginTop: 4,
+  },
+  availableLabel: {
+    fontSize: 14,
+    color: '#6B7280',
+    fontWeight: '500',
+    marginLeft: 6,
+    marginRight: 6,
+  },
+  availableValue: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#F48221',
+  },
+  dispatchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff7ed',
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginTop: 4,
+  },
+  dispatchLabel: {
+    fontSize: 14,
+    color: '#6B7280',
+    fontWeight: '500',
+    marginLeft: 6,
+    marginRight: 6,
+  },
+  dispatchValue: {
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
 

@@ -341,4 +341,6 @@ export const SUBCATEGORY_IMAGE_PATHS = {
   SC330: require('../assets/images/subcategories/SC330.jpg'),
   //
   SC332: require('../assets/images/subcategories/SC332.jpg'),
+  //
+  SC334: require('../assets/images/subcategories/SC334.jpg'),
 };

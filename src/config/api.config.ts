@@ -7,11 +7,12 @@ const YOUR_COMPUTER_IP = '202.189.234.140';
 // const YOUR_COMPUTER_IP = '192.168.1.37';
 const PORT = '5000';
 
-export const API_BASE_URL = `http://${YOUR_COMPUTER_IP}:${PORT}/sf`;
+export const API_BASE_URL = `http://${YOUR_COMPUTER_IP}:${PORT}/sf/v1`;
 // export const BASE_URL = `http://${YOUR_COMPUTER_IP}:${PORT}`;
 
 export const API_ENDPOINTS = {
-  LOGIN: `${API_BASE_URL}/getUserAccountID`,
+  // LOGIN: `${API_BASE_URL}/getUserAccountID`,
+  LOGIN: `${API_BASE_URL}/mainLogin/login`,
   GET_CUSTOMER_ID: `${API_BASE_URL}/getCustomerID`,
   GET_LIST_ACCOUNT: `${API_BASE_URL}/listAccounts`,
   GET_CUSTOMER_INFO: `${API_BASE_URL}/getCustomerInfo`,
@@ -94,6 +95,18 @@ export const API_ENDPOINTS = {
   //Alerts
   EXPIRY_ALERTS: (customerID: string | number) =>
     `${API_BASE_URL}/expiry-alerts/${customerID}`,
+
+  //Internal API
+  // INTERNAL_LOGIN: `${API_BASE_URL}/supervisor/getUser`,
+  COMPANY_DETAILS: `${API_BASE_URL}/supervisor/getCompanyDetails`,
+  SEARCH_LOCATION: `${API_BASE_URL}/supervisor/search-location`,
+  LOT_HISTORY: (lotNo: string | number, companyId: string | number) =>
+    `${API_BASE_URL}/supervisor/location/${lotNo}?companyId=${companyId}`,
+  ALL_CUSTOMERS: `${API_BASE_URL}/supervisor/allCustomers`,
+  INVOICE_REPORT: `${API_BASE_URL}/supervisor/getInvoiceReportlocal`,
+  ALL_LOT_REPORT: `${API_BASE_URL}/supervisor/getAllLotReport`,
+
+  INVOICE_PDF: `${API_BASE_URL}/invoice-pdfs/pdf`,
 };
 
 export const BASE_IMAGE_PATH = `${API_BASE_URL}/assets/images`;

@@ -59,6 +59,17 @@ import {
   useAuthorization,
 } from './src/contexts/AuthorizationContext';
 import AlertScreen from './src/screens/Alert/AlertScreen.tsx';
+// import CompanySelectionScreen from './src/screens/internal/CompanySelectionScreen.tsx';
+import InternalDashboardScreen from './src/screens/internal/InternalDashboardScreen.tsx';
+import LotSearchResultsScreen from './src/screens/internal/Supervisor/LotSearchResultsScreen.tsx';
+import LotHistoryScreen from './src/screens/internal/Supervisor/LotHistoryScreen.tsx';
+import SelectCustomerScreen from './src/screens/internal/SelectCustomerScreen.tsx';
+import InternalTabs from './src/components/Internal/InternalTabs.tsx';
+
+import FieldCollectionScreen from './src/screens/internal/Field Collector/FieldCollectionScreen.tsx';
+import PendingInvoicesByCustomerScreen from './src/screens/internal/Field Collector/PendingInvoicesByCustomerScreen.tsx';
+import SupervisorScreen from './src/screens/internal/Supervisor/SupervisorScreen.tsx';
+import PartialPendingScreen from './src/screens/PartialPendingScreen.tsx';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const MainStack = createNativeStackNavigator<any>();
@@ -233,6 +244,12 @@ const MainStackNavigator: React.FC = () => {
       />
 
       <MainStack.Screen
+        name="PartialPendingScreen"
+        component={PartialPendingScreen as unknown as React.ComponentType<any>}
+        options={{ headerShown: false }}
+      />
+
+      <MainStack.Screen
         name="EditOrderScreen"
         component={EditOrderScreen as unknown as React.ComponentType<any>}
         options={({ navigation }) => ({
@@ -374,6 +391,47 @@ function App(): JSX.Element {
                             name="HomeScreen"
                             component={MainStackNavigator}
                             options={{ headerShown: false }}
+                          />
+                          <RootStack.Screen
+                            name="InternalDashboardScreen"
+                            component={InternalTabs}
+                            options={{ headerShown: false }}
+                          />
+                          {/* <RootStack.Screen
+                            name="CompanySelection"
+                            component={CompanySelectionScreen}
+                            options={{ headerShown: false }}
+                          /> */}
+                          <RootStack.Screen
+                            name="FieldCollection"
+                            component={FieldCollectionScreen}
+                            options={{ headerShown: false }}
+                          />
+
+                          <RootStack.Screen
+                            name="LotLocation"
+                            component={LotSearchResultsScreen}
+                            options={{ headerShown: false }}
+                          />
+                          <RootStack.Screen
+                            name="LotHistoryScreen"
+                            component={LotHistoryScreen}
+                            options={{ headerShown: false }}
+                          />
+                          <RootStack.Screen
+                            name="SelectCustomer"
+                            component={SelectCustomerScreen}
+                            options={{ headerShown: false }}
+                          />
+
+                          <RootStack.Screen
+                            name="PendingInvoicesByCustomer"
+                            component={PendingInvoicesByCustomerScreen}
+                            options={{ headerShown: false }}
+                          />
+                          <RootStack.Screen
+                            name="Supervisor"
+                            component={SupervisorScreen}
                           />
                         </RootStack.Navigator>
                       </NavigationContainer>

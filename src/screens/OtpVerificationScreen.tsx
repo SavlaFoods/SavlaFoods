@@ -1,3 +1,4 @@
+//OtpVerificationScreen.tsx
 import {
   RouteProp,
   useNavigation,
@@ -31,7 +32,7 @@ import { RootStackParamList, MainStackParamList } from '../type/type';
 import axios from 'axios';
 import { API_ENDPOINTS, DEFAULT_HEADERS } from '../config/api.config';
 import { useCustomer } from '../contexts/DisplayNameContext';
-import { getSecureItem, setSecureItem } from '../utils/secureStorage';
+import { setSecureItem } from '../utils/secureStorage';
 import { useAuthorization } from '../contexts/AuthorizationContext';
 import { parseRARString } from '../type/authorization';
 import { useDisplayName } from '../contexts/DisplayNameContext';
@@ -66,6 +67,8 @@ const normalize = (size: number) => {
     return Math.round(PixelRatio.roundToNearestPixel(newSize)) - 2;
   }
 };
+
+type LoginType = 'customer' | 'internal';
 
 type OtpVerificationScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -123,8 +126,6 @@ const OtpVerificationScreen: React.FC<{
       );
 
       return () => subscription.remove();
-
-      // Cleanup function
     }, []),
   );
 
@@ -193,6 +194,98 @@ const OtpVerificationScreen: React.FC<{
     }, 100);
   };
 
+  // Customer login success: same behaviour as before
+  const handleCustomerSuccess = async (output: any) => {
+    const { token, CustomerID, DisplayName, CustomerGroupID, RAR } = output;
+
+    if (!token) {
+      Alert.alert('Error', 'Authentication failed. No token received.');
+      return;
+    }
+
+    // Update context
+    setCustomerID(CustomerID.toString());
+
+    // Store Token and RAR in Keychain
+    await Promise.all([
+      setSecureItem('userToken', token),
+      setSecureItem('customerID', CustomerID.toString()),
+      setSecureItem('Disp_name', DisplayName),
+      setSecureItem('FK_CUST_GROUP_ID', CustomerGroupID.toString()),
+      setSecureItem('RAR', RAR || ''),
+      setSecureItem('loginType', 'customer'),
+    ]);
+
+    await recordActivity();
+
+    // Update display name in context
+    setDisplayName(DisplayName);
+
+    // Parse and set authorization in context
+    const rarValues = parseRARString(RAR || '');
+    if (rarValues.length > 0) {
+      await setUserAuthorization(rarValues);
+    } else {
+      // Clear any existing authorization
+      await clearAuthorization();
+    }
+
+    // Set Authorization Header
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
+    // Navigate to Home
+    navigation.reset({
+      index: 0,
+      routes: [
+        {
+          name: 'Main',
+          params: {
+            screen: 'HomeScreen',
+            params: {
+              initialLogin: true,
+              customerID: CustomerID.toString(),
+            },
+          },
+        },
+      ],
+    });
+  };
+
+  // Internal login success: clear any customer data first so nothing carries over
+  const handleInternalSuccess = async (output: any) => {
+    const token = output.token ?? output.Token;
+    const DisplayName =
+      output.DisplayName ?? output.displayName ?? output.UserName ?? '';
+
+    if (!token) {
+      Alert.alert('Error', 'Authentication failed. No token received.');
+      return;
+    }
+
+    await Promise.all([
+      setSecureItem('customerID', ''),
+      setSecureItem('FK_CUST_GROUP_ID', ''),
+      setSecureItem('RAR', ''),
+    ]);
+    await clearAuthorization();
+
+    await Promise.all([
+      setSecureItem('userToken', token),
+      setSecureItem('Disp_name', DisplayName || ''),
+      setSecureItem('loginType', 'internal'),
+    ]);
+
+    await recordActivity();
+    setDisplayName(DisplayName || '');
+
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'InternalDashboardScreen' as any }],
+    });
+  };
+
   const loginWithUsernameAndPassword = async () => {
     if (!username || !password) {
       Alert.alert('Please enter both username and password');
@@ -212,15 +305,11 @@ const OtpVerificationScreen: React.FC<{
 
       setIsLoading(true);
 
-      // console.log('🟢 Making login request to:', API_ENDPOINTS.LOGIN);
-      // console.log('🔹 With data:', {
-      //   sf_userName: username,
-      //   sf_userPwd: password,
-      // });
-
+      // Single login API: only username and password are sent.
+      // The backend works out the user type and returns it in the response.
       const response = await axios({
         method: 'post',
-        url: API_ENDPOINTS.LOGIN,
+        url: API_ENDPOINTS.LOGIN, // http://{{local}}/mainLogin/login
         data: {
           sf_userName: username,
           sf_userPwd: password,
@@ -228,110 +317,69 @@ const OtpVerificationScreen: React.FC<{
         headers: DEFAULT_HEADERS,
       });
 
-      // console.log('✅ Full response:', response);
-      // console.log('📩 Response headers:', response.headers);
-      // console.log('📌 Response status:', response.status);
-      // console.log('📤 Response received:', response.data);
+      const output = response.data?.output;
 
-      if (response.data?.output) {
-        const { token, CustomerID, DisplayName, CustomerGroupID, RAR } =
-          response.data.output;
-
-        // Update context
-        setCustomerID(CustomerID.toString()); // Update context
-
-        await setSecureItem('customerID', CustomerID.toString());
-
-        // console.log('🟢 Received Token:', token);
-        // console.log('🟢 Received RAR:', RAR);
-        // console.log('🟢 Received DisplayName:', DisplayName);
-
-        if (!token) {
-          console.error('❌ Token is undefined or empty!');
-          Alert.alert('Error', 'Authentication failed. No token received.');
-          return;
-        }
-
-        // Store Token and RAR in Keychain
-        await Promise.all([
-          setSecureItem('userToken', token),
-          setSecureItem('customerID', CustomerID.toString()),
-          setSecureItem('Disp_name', DisplayName),
-          setSecureItem('FK_CUST_GROUP_ID', CustomerGroupID.toString()),
-          setSecureItem('RAR', RAR || ''), // Store RAR value
-        ]);
-
-        await recordActivity();
-
-        // Update display name in context
-        setDisplayName(DisplayName);
-        // console.log('🟢 Display name set in context:', DisplayName);
-
-        // Parse and set authorization in context
-        const rarValues = parseRARString(RAR || '');
-        // console.log('🟢 Parsed RAR values:', rarValues);
-
-        if (rarValues.length > 0) {
-          await setUserAuthorization(rarValues);
-          // console.log('🟢 User authorization set successfully');
-        } else {
-          // console.log(
-          //   '⚠️ No valid RAR values found, user will have no permissions',
-          // );
-          // Clear any existing authorization
-          await clearAuthorization();
-        }
-
-        // Also check that Keychain is working properly
-        const storedID = await getSecureItem('customerID');
-        const storedRAR = await getSecureItem('RAR');
-        // console.log('Stored customerID in secure storage:', storedID);
-        // console.log('Stored RAR in secure storage:', storedRAR);
-
-        // Verify Token Storage
-        const storedToken = await getSecureItem('userToken');
-        // console.log('📌 Token Stored in secure storage:', storedToken);
-
-        // Set Authorization Header
-        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-
-        // Navigate to Home
-        navigation.reset({
-          index: 0,
-          routes: [
-            {
-              name: 'Main',
-              params: {
-                screen: 'HomeScreen',
-                params: {
-                  initialLogin: true,
-                  customerID: CustomerID.toString(),
-                },
-              },
-            },
-          ],
-        });
-      } else {
-        console.error('❌ Invalid response format:', response.data);
+      if (!output) {
         Alert.alert('Error', 'Invalid response from server');
+        return;
+      }
+
+      if (__DEV__) {
+        console.log('LOGIN status:', response.status);
+        console.log('LOGIN top-level keys:', Object.keys(response.data || {}));
+        console.log('LOGIN output keys:', Object.keys(output || {}));
+        console.log(
+          'LOGIN loginType:',
+          output?.loginType,
+          response.data?.loginType,
+        );
+      }
+
+      // loginType may be inside output or at the top level of the response
+      let returnedType = String(
+        output.loginType ?? response.data?.loginType ?? '',
+      ).toLowerCase();
+
+      // Safety net if the backend omits loginType: customers always have a CustomerID
+      if (returnedType !== 'internal' && returnedType !== 'customer') {
+        returnedType =
+          output.CustomerID !== undefined && output.CustomerID !== null
+            ? 'customer'
+            : 'internal';
+      }
+
+      if (returnedType === 'internal') {
+        await handleInternalSuccess(output);
+      } else {
+        await handleCustomerSuccess(output);
       }
     } catch (error: any) {
-      // Network related errors
+      const status = error?.response?.status;
+
+      // Only real request failures count as "no internet".
+      // Code errors (e.g. a missing field) must not be reported as network problems.
       if (
-        error.message &&
-        (error.message.includes('Network Error') ||
-          error.message.includes('timeout') ||
-          error.message.includes('connection') ||
-          error.code === 'ECONNABORTED' ||
-          !error.response)
+        (error?.isAxiosError && !error?.response) ||
+        error?.code === 'ECONNABORTED' ||
+        error?.message?.includes('Network Error') ||
+        error?.message?.includes('timeout')
       ) {
         Alert.alert(
           'No Internet Connection',
           'Please check your network connection and try again.',
         );
-      } else {
-        // Authentication errors
+      } else if (status === 400 || status === 401 || status === 403) {
+        // Adjust to whatever your API returns for bad credentials
         Alert.alert('Invalid username or password. Please try again.');
+      } else {
+        Alert.alert(
+          'Server Error',
+          'Something went wrong. Please try again later.',
+        );
+      }
+
+      if (__DEV__) {
+        console.log('Login failed:', status, error?.message);
       }
     } finally {
       setIsLoading(false);
@@ -586,6 +634,3 @@ const styles = StyleSheet.create({
 });
 
 export default OtpVerificationScreen;
-function showErrorPopup(arg0: string) {
-  throw new Error('Function not implemented.');
-}

@@ -37,6 +37,15 @@ export type OrderHistoryParams = {
 export type RootStackParamList = {
   SplashScreen: undefined;
   OtpVerificationScreen: undefined;
+  InternalDashboard: undefined;
+  // CompanySelection: undefined;
+  LotLocation: undefined;
+  FieldCollection: undefined;
+  PendingInvoicesByCustomer: undefined;
+  // type/type.ts, in RootStackParamList
+  LotHistoryScreen: { lotNo: string | number; companyId: string | number };
+  SelectCustomer: undefined;
+  Supervisor: undefined;
   // customerID?: string | null;
   WelcomeScreen: undefined;
   DemoProductsScreen: undefined;
@@ -55,6 +64,9 @@ export type RootStackParamList = {
     customerID?: string;
     displayName?: string;
     focusSearch?: boolean;
+    fromDashboard?: boolean;
+    searchLotNo?: string;
+    searchNonce?: number;
   };
   LotReportScreen: {
     lotNo?: string;

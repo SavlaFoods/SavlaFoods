@@ -8,8 +8,8 @@ import {
   SafeAreaView,
 } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import {useNavigation, useRoute} from '@react-navigation/native';
-import {LayoutWrapper} from '../components/AppLayout';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { LayoutWrapper } from '../components/AppLayout';
 
 const OrdersScreen = () => {
   const navigation = useNavigation();
@@ -17,16 +17,23 @@ const OrdersScreen = () => {
 
   const menuItems = [
     {
-      title: 'Order History',
-      icon: 'history',
-      screen: 'OrderHistory',
-      description: 'View and track all your past orders',
+      title: 'Orders',
+      icon: 'pending-actions',
+      screen: 'PendingOrders',
+      description:
+        'View new orders waiting for approval and view approved orders',
     },
     {
       title: 'Pending Orders',
-      icon: 'pending-actions',
-      screen: 'PendingOrders',
-      description: 'View orders awaiting approval or processing',
+      icon: 'hourglass-empty',
+      screen: 'PartialPendingScreen',
+      description: 'Approved orders with pending quantities',
+    },
+    {
+      title: 'Closed Orders',
+      icon: 'history',
+      screen: 'OrderHistory',
+      description: 'View and track all your past orders',
     },
   ];
 
@@ -43,12 +50,13 @@ const OrdersScreen = () => {
               <TouchableOpacity
                 key={index}
                 style={styles.menuItem}
-                onPress={() => navigation.navigate(item.screen as never)}>
+                onPress={() => navigation.navigate(item.screen as never)}
+              >
                 <View style={styles.menuIconContainer}>
                   <MaterialIcons
                     name={item.icon}
                     size={24}
-                    style={{color: '#0284c7'}}
+                    style={{ color: '#0284c7' }}
                   />
                 </View>
                 <View style={styles.menuTextContainer}>
@@ -58,7 +66,7 @@ const OrdersScreen = () => {
                 <MaterialIcons
                   name="chevron-right"
                   size={24}
-                  style={{color: '#888'}}
+                  style={{ color: '#888' }}
                 />
               </TouchableOpacity>
             ))}

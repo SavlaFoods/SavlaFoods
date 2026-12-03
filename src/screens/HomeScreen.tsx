@@ -22,6 +22,7 @@ import {
   useRoute,
   RouteProp,
   useFocusEffect,
+  CommonActions,
 } from '@react-navigation/native';
 import { NavigationProp } from '@react-navigation/native';
 import { getSecureItem, setSecureItem } from '../utils/secureStorage';
@@ -47,15 +48,22 @@ import {
   useIsStockViewerOnly,
   useCanAddToCart,
 } from '../contexts/AuthorizationContext';
-import { consumeSearchFocus } from '../utils/searchFocus';
+import { consumePendingLotSearch } from '../utils/pendingLotSearch';
+
+// interface HomeScreenParams {
+//   initialLogin?: boolean;
+//   customerID?: string;
+//   switchedAccount?: boolean;
+//   newCustomerId?: string;
+// }
 
 interface HomeScreenParams {
   initialLogin?: boolean;
   customerID?: string;
   switchedAccount?: boolean;
   newCustomerId?: string;
+  fromDashboard?: boolean; // NEW
 }
-
 type CategoryItem = {
   imageUrl: any;
   customerID: string;
@@ -155,6 +163,30 @@ const HomeScreen: React.FC = () => {
   type CategoriesState = 'ok' | 'empty' | 'offline' | 'error';
   const [categoriesState, setCategoriesState] = useState<CategoriesState>('ok');
 
+  // Internal users arrive from the dashboard; customers never get this flag
+  const fromDashboard = !!route.params?.fromDashboard;
+  const [isInternalUser, setIsInternalUser] = useState(false);
+
+  const [pendingLot, setPendingLot] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      getSecureItem('internalLoginName').then(v => setIsInternalUser(!!v));
+    }, []),
+  );
+  const goToDashboard = useCallback(async () => {
+    Keyboard.dismiss();
+    await setSecureItem('openedFromDashboard', '0');
+    let root: any = navigation;
+    while (root.getParent?.()) root = root.getParent();
+    root.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: 'InternalDashboardScreen' }],
+      }),
+    );
+  }, [navigation]);
+
   useEffect(() => {
     const showEvt =
       Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -176,18 +208,44 @@ const HomeScreen: React.FC = () => {
     };
   }, []);
 
+  // useFocusEffect(
+  //   useCallback(() => {
+  //     if (!consumeSearchFocus()) return;
+
+  //     // start with a clean search
+  //     setSearchQuery('');
+  //     setSearchResults([]);
+
+  //     setIsNumericKeyboard(true); // open the number keypad for lot no entry
+  //     setAutoFocusSearch(true);
+  //     setSearchKey(k => k + 1); // remount TextInput so autoFocus fires
+  //   }, []),
+  // );
+
+  // Lot coming from SelectCustomerScreen: show it in the search bar right away
   useFocusEffect(
     useCallback(() => {
-      if (!consumeSearchFocus()) return;
-
-      // start with a clean search
-      setSearchQuery('');
+      const lot = consumePendingLotSearch();
+      if (!lot) return;
+      setSearchQuery(lot); // lot appears in the search bar
       setSearchResults([]);
-
-      setIsNumericKeyboard(true); // open the number keypad for lot no entry
-      setAutoFocusSearch(true);
-      setSearchKey(k => k + 1); // remount TextInput so autoFocus fires
+      setIsNumericKeyboard(true);
+      setPendingLot(lot); // search runs once CustomerID is ready
     }, []),
+  );
+
+  const [showDashboardBack, setShowDashboardBack] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getSecureItem('openedFromDashboard').then(v => {
+        if (active) setShowDashboardBack(v === '1' || fromDashboard);
+      });
+      return () => {
+        active = false;
+      };
+    }, [fromDashboard]),
   );
   // backup in case autoFocus is swallowed during the screen transition
   useEffect(() => {
@@ -404,6 +462,33 @@ const HomeScreen: React.FC = () => {
     },
     [CustomerID],
   );
+
+  useEffect(() => {
+    if (!pendingLot || !CustomerID) return;
+    searchItems(pendingLot);
+    setPendingLot(null);
+  }, [pendingLot, CustomerID, searchItems]);
+
+  // must come AFTER `const searchItems = useCallback(...)`
+  const lotHandledNonce = useRef<number | null>(null);
+
+  // Lot search arriving from SelectCustomerScreen (must stay AFTER `searchItems`)
+  useEffect(() => {
+    const p: any = route.params; // read as any, so no change to type.ts is needed
+    const lot = p?.searchLotNo;
+    const nonce = p?.searchNonce;
+
+    if (!lot || nonce == null || !CustomerID) return;
+    if (lotHandledNonce.current === nonce) return; // run once per selection
+    // only search once CustomerID is the customer that was picked
+    if (p?.newCustomerId && String(p.newCustomerId) !== String(CustomerID))
+      return;
+
+    lotHandledNonce.current = nonce;
+    setSearchQuery(String(lot));
+    setIsNumericKeyboard(true);
+    searchItems(String(lot));
+  }, [route.params, CustomerID, searchItems]);
 
   const handleCartPress = useCallback(() => {
     // Close modal if open
@@ -768,6 +853,8 @@ const HomeScreen: React.FC = () => {
             keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
           >
             <View style={styles.searchContainer}>
+              {/* TEMP TEST: always show */}
+
               <TouchableOpacity
                 activeOpacity={0.9}
                 style={styles.searchInputContainer}
@@ -927,22 +1014,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  searchContainer: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    marginBottom: 0,
-    width: '100%',
-  },
-  searchInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#777',
-    paddingRight: 7,
-    width: '100%',
-  },
+
   searchInput: {
     flex: 1,
     height: 40,
@@ -1192,6 +1264,32 @@ const styles = StyleSheet.create({
     height: 48,
     zIndex: 999,
     elevation: 10,
+  },
+  searchContainer: {
+    flexDirection: 'row', // NEW
+    alignItems: 'center', // NEW
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    marginBottom: 0,
+    width: '100%',
+  },
+  searchInputContainer: {
+    flex: 1, // was width: '100%'
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#777',
+    paddingRight: 7,
+  },
+  backBtn: {
+    // NEW
+    marginRight: 10,
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

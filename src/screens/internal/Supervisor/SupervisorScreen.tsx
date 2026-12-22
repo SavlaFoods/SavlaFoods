@@ -28,7 +28,7 @@ type SupervisorItem = {
   color: string;
   tint: string;
   // Leave route undefined until the screen is built.
-  route?: 'LotLocation' | 'PreGRN';
+  route?: 'LotLocation' | 'PreGRNScreen';
 };
 
 const ITEMS: SupervisorItem[] = [
@@ -42,14 +42,23 @@ const ITEMS: SupervisorItem[] = [
     route: 'LotLocation',
   },
   {
-    key: 'maerial order - ready to dispatch',
-    title: 'Material Order',
-    subtitle: 'Orders Ready to Dispatch',
+    key: 'pregrn',
+    title: 'Pre GRN',
+    subtitle: 'View, search and manage Pre GRN entries',
     icon: 'inventory',
     color: COLORS.blue,
     tint: COLORS.blueTint,
-    // route: 'PreGRN',
+    route: 'PreGRNScreen',
   },
+  // {
+  //   key: 'maerial order - ready to dispatch',
+  //   title: 'Material Order',
+  //   subtitle: 'Orders Ready to Dispatch',
+  //   icon: 'inventory',
+  //   color: COLORS.blue,
+  //   tint: COLORS.blueTint,
+  //   // route: 'PreGRN',
+  // },
 ];
 
 const SupervisorScreen: React.FC = () => {

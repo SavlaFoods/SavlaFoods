@@ -53,6 +53,8 @@ type LotHistoryResponse = {
   locationCount: number | string;
   currentLocations: LotCurrentLocation[];
   movementHistory: LotMovementHistoryItem[];
+  customer?: { customerId: number; customerName: string };
+  customers?: { customerId: number; customerName: string }[];
 };
 
 type ApiError = { message: string; status?: number };
@@ -344,6 +346,11 @@ const LotHistoryScreen: React.FC = () => {
 
     if (!data) return null;
 
+    const customerName =
+      data.customers?.map(c => c.customerName).join(', ') ||
+      data.customer?.customerName ||
+      '';
+
     return (
       <ScrollView
         style={styles.scroll}
@@ -361,6 +368,12 @@ const LotHistoryScreen: React.FC = () => {
           <View style={styles.lotBadge}>
             <Text style={styles.lotBadgeText}>LOT {data.lotNo}</Text>
           </View>
+          {!!customerName && (
+            <View style={styles.customerBox}>
+              <Text style={styles.statLabel}>Party Name</Text>
+              <Text style={styles.statValue}>{customerName}</Text>
+            </View>
+          )}
           <View style={styles.summaryStatsRow}>
             <Stat
               label="Total Available"
@@ -679,6 +692,7 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   statusPillText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.3 },
+  customerBox: { marginBottom: 12 },
 });
 
 export default LotHistoryScreen;

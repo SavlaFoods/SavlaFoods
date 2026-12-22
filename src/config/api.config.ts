@@ -78,7 +78,7 @@ export const API_ENDPOINTS = {
   GET_INVOICE_REPORT: `${API_BASE_URL}/invoice/getInvoiceReportTable`,
   GET_TAX_INVOICE_DETAILS: `${API_BASE_URL}/invoice/taxinvoice`,
   GET_PDF_REPORT: `${API_BASE_URL}/invoice/taxinvoice/pdf`,
-  GET_OUTSTANDING_REPORT: `${API_BASE_URL}/Outstanding/outstandingReport`,
+  GET_OUTSTANDING_REPORT: `${API_BASE_URL}/hsnlocal/outstandingReport`,
 
   GET_ALL_CATEGORIES_SUBCATEGORIES: `${API_BASE_URL}/search/CategorySubAvailability`,
   GET_ALL_CATEGORIES_SUBCATEGORIES_OUTWARD: `${API_BASE_URL}/search/OutwardCategorySubAvailability`,
@@ -107,6 +107,7 @@ export const API_ENDPOINTS = {
   ALL_LOT_REPORT: `${API_BASE_URL}/supervisor/getAllLotReport`,
 
   INVOICE_PDF: `${API_BASE_URL}/invoice-pdfs/pdf`,
+  PRE_GRN_LIST: `${API_BASE_URL}/supervisor/preGrnList`,
 };
 
 export const BASE_IMAGE_PATH = `${API_BASE_URL}/assets/images`;

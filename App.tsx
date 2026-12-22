@@ -70,6 +70,7 @@ import FieldCollectionScreen from './src/screens/internal/Field Collector/FieldC
 import PendingInvoicesByCustomerScreen from './src/screens/internal/Field Collector/PendingInvoicesByCustomerScreen.tsx';
 import SupervisorScreen from './src/screens/internal/Supervisor/SupervisorScreen.tsx';
 import PartialPendingScreen from './src/screens/PartialPendingScreen.tsx';
+import PreGRNScreen from '././src/screens/internal/Supervisor/PreGRNScreen.tsx'; // adjust path
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const MainStack = createNativeStackNavigator<any>();
@@ -432,6 +433,11 @@ function App(): JSX.Element {
                           <RootStack.Screen
                             name="Supervisor"
                             component={SupervisorScreen}
+                          />
+                          <RootStack.Screen
+                            name="PreGRNScreen"
+                            component={PreGRNScreen}
+                            options={{ headerShown: false }}
                           />
                         </RootStack.Navigator>
                       </NavigationContainer>

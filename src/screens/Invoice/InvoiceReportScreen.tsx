@@ -268,18 +268,18 @@ const InvoiceReportScreen: React.FC<InvoiceReportScreenProps> = ({
                 Invoice Date
               </Text>
               <Text style={[styles.headerCell, { width: 100 }]}>Unit</Text>
-              <Text style={[styles.headerCell, { width: 160 }]}>
+              {/* <Text style={[styles.headerCell, { width: 160 }]}>
                 Invoice Item Amount
               </Text>
               <Text style={[styles.headerCell, { width: 150 }]}>
                 Tax Amount
-              </Text>
+              </Text> */}
               <Text style={[styles.headerCell, { width: 170 }]}>
                 Invoice Amount
               </Text>
-              <Text style={[styles.headerCell, { width: 140 }]}>
+              {/* <Text style={[styles.headerCell, { width: 140 }]}>
                 Round Off Amount
-              </Text>
+              </Text> */}
               <Text style={[styles.headerCell, { width: 180 }]}>
                 Invoice Outstanding
               </Text>
@@ -299,18 +299,18 @@ const InvoiceReportScreen: React.FC<InvoiceReportScreenProps> = ({
                 <Text style={[styles.cell, { width: 100 }]}>
                   {row.unitName}
                 </Text>
-                <Text style={[styles.cell, { width: 160 }]}>
+                {/* <Text style={[styles.cell, { width: 160 }]}>
                   ₹{formatCurrency(row.totalInvoiceItemAmount)}
-                </Text>
-                <Text style={[styles.cell, { width: 150 }]}>
+                </Text> */}
+                {/* <Text style={[styles.cell, { width: 150 }]}>
                   ₹{formatCurrency(row.totalTaxAmount)}
-                </Text>
+                </Text> */}
                 <Text style={[styles.cell, { width: 170 }]}>
                   ₹{formatCurrency(row.totalInvoiceAmount)}
                 </Text>
-                <Text style={[styles.cell, { width: 140 }]}>
+                {/* <Text style={[styles.cell, { width: 140 }]}>
                   ₹{formatCurrency(row.totalRoundoffAmount)}
-                </Text>
+                </Text> */}
                 <Text style={[styles.cell, { width: 180 }]}>
                   ₹{formatCurrency(row.invoiceOutstandingAmount)}
                 </Text>

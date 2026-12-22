@@ -44,6 +44,7 @@ type LotSearchResult = {
   totalAvailableQty: number | string;
   totalBoxes: number | string;
   locations: LotLocationItem[];
+  customerName?: string; // <- add this
 };
 
 type SearchLocationResponse = {
@@ -127,6 +128,21 @@ const itemStyles = StyleSheet.create({
   value: { fontSize: 14, fontWeight: '600', color: COLORS.ink },
   valueAccent: { color: COLORS.success },
 });
+
+const getCustomerName = (source: any): string => {
+  const fromList = source?.customers
+    ?.map((c: any) => c?.customerName)
+    .filter(Boolean)
+    .join(', ');
+
+  return (
+    fromList ||
+    source?.customer?.customerName ||
+    source?.customerName ||
+    source?.currentLocations?.[0]?.CUSTOMER_NAME ||
+    ''
+  );
+};
 
 const LotSearchResultsScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
@@ -257,13 +273,34 @@ const LotSearchResultsScreen: React.FC = () => {
           }))
           .filter(lot => lot.locations.length > 0);
       }
-
+      // Get the customer name from the lot history API if search didn't send it
+      results = await Promise.all(
+        results.map(async lot => {
+          if (lot.customerName) return lot;
+          try {
+            const historyUrl = (API_ENDPOINTS as any).LOT_HISTORY(
+              lot.lotNo,
+              cId,
+            );
+            const historyRes = await fetch(historyUrl, {
+              method: 'GET',
+              headers,
+            });
+            const historyJson = await historyRes.json();
+            return { ...lot, customerName: getCustomerName(historyJson) };
+          } catch (e) {
+            console.log('Customer name fetch failed:', lot.lotNo, e);
+            return lot;
+          }
+        }),
+      );
       setSearchResults(results);
       setSearchCount(data.count ?? results.length);
       setHasSearched(true);
     } catch (error) {
       const apiError = error as ApiError;
       console.error('[LotSearchResultsScreen] runLotSearch error:', apiError);
+
       setSearchResults([]);
       setSearchError(apiError.message || 'Failed to search location.');
       setHasSearched(true);
@@ -338,6 +375,7 @@ const LotSearchResultsScreen: React.FC = () => {
               {item.itemName}
             </Text>
           </View>
+
           <Text style={styles.expandArrow}>{isExpanded ? '⌃' : '›'}</Text>
         </TouchableOpacity>
 

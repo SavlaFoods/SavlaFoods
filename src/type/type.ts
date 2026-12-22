@@ -46,6 +46,7 @@ export type RootStackParamList = {
   LotHistoryScreen: { lotNo: string | number; companyId: string | number };
   SelectCustomer: undefined;
   Supervisor: undefined;
+  PreGRNScreen: undefined;
   // customerID?: string | null;
   WelcomeScreen: undefined;
   DemoProductsScreen: undefined;
